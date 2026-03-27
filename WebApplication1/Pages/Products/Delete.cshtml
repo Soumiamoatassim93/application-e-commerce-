@@ -1,0 +1,55 @@
+﻿@page "{id:int}"
+@model WebApplication1.Pages.Products.IndexModel
+@{
+    ViewData["Title"] = "Liste des produits";
+}
+
+<h2>Liste des produits</h2>
+
+<p>
+    <a asp-page="Create" class="btn btn-success">
+        <i class="bi bi-plus-circle"></i> Ajouter un produit
+    </a>
+</p>
+
+@if (Model.Products.Count == 0)
+{
+    <div class="alert alert-info">
+        Aucun produit trouvé.
+    </div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Nom</th>
+                <th>Description</th>
+                <th>Prix</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model.Products)
+            {
+                <tr>
+                    <td>@p.Id</td>
+                    <td>@p.Name</td>
+                    <td>@p.Description</td>
+                    <td>@p.Price €</td>
+                    <td>
+                        <!-- Lien pour modifier -->
+                        <a asp-page="./Edit" asp-route-id="@p.Id" class="btn btn-sm btn-warning">
+                            <i class="bi bi-pencil"></i> Modifier
+                        </a>
+                        <!-- Lien pour supprimer -->
+                        <a asp-page="./Delete" asp-route-id="@p.Id" class="btn btn-sm btn-danger">
+                            <i class="bi bi-trash"></i> Supprimer
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

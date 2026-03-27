@@ -1,0 +1,202 @@
+﻿@{
+    ViewData["Title"] = "Test LLM Service";
+}
+
+<div class="container mt-5">
+    <h1 class="mb-4">Test du Service LLM</h1>
+
+    <div class="row">
+        <!-- Statut du service -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>📊 Statut du Service</h5>
+                </div>
+                <div class="card-body">
+                    <div id="statusContainer">
+                        <p>Chargement...</p>
+                    </div>
+                    <button onclick="checkStatus()" class="btn btn-primary mt-2">
+                        Rafraîchir
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test BDD -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Base de Données</h5>
+                </div>
+                <div class="card-body">
+                    <div id="dbInfo">
+                        <p>Cliquez pour tester</p>
+                    </div>
+                    <button onclick="testDatabase()" class="btn btn-info mt-2">
+                        Tester la BDD
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat avec l'IA -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5>🤖 Chat avec l'IA</h5>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label for="question" class="form-label">Posez une question :</label>
+                <input type="text" id="question" class="form-control"
+                       placeholder="Ex: Quels produits avez-vous ?">
+            </div>
+            <button onclick="askQuestion()" class="btn btn-success">
+                Envoyer à l'IA
+            </button>
+
+            <div id="answer" class="mt-3 p-3 bg-light rounded" style="display: none;">
+                <strong>Réponse :</strong>
+                <p id="answerText"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Produits -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5>📦 Produits de la Base</h5>
+        </div>
+        <div class="card-body">
+            <div class="input-group mb-3">
+                <input type="text" id="searchProduct" class="form-control"
+                       placeholder="Rechercher un produit...">
+                <button onclick="searchProducts()" class="btn btn-primary">
+                    Rechercher
+                </button>
+            </div>
+            <div id="productsList" class="mt-3">
+                <!-- Les produits apparaîtront ici -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ======= SCRIPTS ======= -->
+<script>
+    // 1. Vérifier le statut
+    async function checkStatus() {
+        try {
+            const response = await fetch('/api/llm/status');
+            const status = await response.json();
+
+            document.getElementById('statusContainer').innerHTML = `
+                <div class="alert ${status.isOnline ? 'alert-success' : 'alert-danger'}">
+                    <strong>Statut :</strong> ${status.isOnline ? '✅ EN LIGNE' : '❌ HORS LIGNE'}
+                    <br><strong>Message :</strong> ${status.message}
+                    <br><small>Dernière vérification : ${new Date(status.checkedAt).toLocaleTimeString()}</small>
+                </div>
+            `;
+        } catch (error) {
+            document.getElementById('statusContainer').innerHTML = `
+                <div class="alert alert-danger">
+                    Erreur : ${error.message}
+                </div>
+            `;
+        }
+    }
+
+    // 2. Tester la base de données
+    async function testDatabase() {
+        try {
+            const response = await fetch('/api/llm/test');
+            const result = await response.json();
+
+            document.getElementById('dbInfo').innerHTML = `
+                <div class="alert ${result.database === 'connecté' ? 'alert-success' : 'alert-danger'}">
+                    <strong>BDD :</strong> ${result.database}
+                    <br><strong>API :</strong> ${result.api}
+                    <br><strong>Message :</strong> ${result.message}
+                </div>
+            `;
+        } catch (error) {
+            document.getElementById('dbInfo').innerHTML = `
+                <div class="alert alert-danger">
+                    Erreur : ${error.message}
+                </div>
+            `;
+        }
+    }
+
+    // 3. Poser une question à l'IA
+    async function askQuestion() {
+        const question = document.getElementById('question').value;
+        if (!question) return;
+
+        try {
+            const response = await fetch('/api/llm/ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: question })
+            });
+
+            const result = await response.json();
+
+            document.getElementById('answerText').textContent = result.success
+                ? result.answer
+                : 'Erreur : ' + result.error;
+            document.getElementById('answer').style.display = 'block';
+        } catch (error) {
+            alert('Erreur : ' + error.message);
+        }
+    }
+
+    // 4. Rechercher des produits
+    async function searchProducts() {
+        const search = document.getElementById('searchProduct').value;
+        const url = search
+            ? `/api/llm/products?search=${encodeURIComponent(search)}`
+            : '/api/llm/products';
+
+        try {
+            const response = await fetch(url);
+            const products = await response.json();
+
+            let html = '';
+            if (products.length === 0) {
+                html = '<p class="text-muted">Aucun produit trouvé</p>';
+            } else {
+                html = '<div class="row">';
+                products.forEach(product => {
+                    html += `
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title">${product.name || 'Produit'}</h6>
+                                <p class="card-text small">${product.description || 'Pas de description'}</p>
+                                <p class="card-text"><strong>Prix :</strong> ${product.price || 'N/A'}€</p>
+                                <p class="card-text"><strong>Stock :</strong> ${product.stock || 0}</p>
+                            </div>
+                        </div>
+                    </div>`;
+                });
+                html += '</div>';
+            }
+
+            document.getElementById('productsList').innerHTML = html;
+        } catch (error) {
+            document.getElementById('productsList').innerHTML = `
+                <div class="alert alert-danger">
+                    Erreur : ${error.message}
+                </div>
+            `;
+        }
+    }
+
+    // Charger au démarrage
+    document.addEventListener('DOMContentLoaded', function() {
+        checkStatus();
+        searchProducts();
+    });
+</script>

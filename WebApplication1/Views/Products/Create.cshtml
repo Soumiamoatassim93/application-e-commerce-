@@ -1,0 +1,280 @@
+﻿@model WebApplication1.DTOs.ProductCreateDto
+
+@{
+    ViewData["Title"] = "Ajouter un produit";
+    Layout = "_Layout";
+}
+
+<h1>Ajouter un nouveau produit</h1>
+<hr />
+
+<!-- Pour débogage : décommentez cette section pour voir les messages -->
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (ViewData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @ViewData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post" id="productForm">
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="form-group mb-3">
+                <label asp-for="Name" class="control-label">Nommmmmmmmmmm du produit *</label>
+                <input asp-for="Name"
+                       class="form-control"
+                       id="Name"
+                       name="Name"
+                       value="@Model.Name" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="CategoryId" class="control-label">Catégorie *</label>
+                <select asp-for="CategoryId"
+                        class="form-control"
+                        id="CategoryId"
+                        name="CategoryId">
+                    <option value="">-- Sélectionnez une catégorie --</option>
+                    @if (ViewBag.Categories != null)
+                    {
+                        @foreach (var category in ViewBag.Categories)
+                        {
+                            <!-- SUPPRIMEZ la condition if (category.Value != "") -->
+                            <option value="@category.Value"
+                                    selected="@(Model.CategoryId.ToString() == category.Value)">
+                                @category.Text
+                            </option>
+                        }
+                    }
+                </select>
+                <span asp-validation-for="CategoryId" class="text-danger"></span>
+                <small class="text-muted">
+                    @{
+                        var categoryCount = ViewBag.Categories?.Count ?? 0;
+                        var displayCount = categoryCount > 0 ? categoryCount.ToString() : "Aucune";
+                    }
+                    @displayCount catégorie(s) disponible(s)
+                </small>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="Description" class="control-label">Description</label>
+                <textarea asp-for="Description"
+                          class="form-control"
+                          rows="3"
+                          id="Description"
+                          name="Description">@Model.Description</textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="Price" class="control-label">Prix (DH) *</label>
+                <!-- CHANGEZ type="number" en type="text" -->
+                <input asp-for="Price"
+                       class="form-control"
+                       type="text"
+                       id="Price"
+                       name="Price"  <!-- ASSUREZ-VOUS QUE CETTE LIGNE EST PRÉSENTE ! -->
+                value="@Model.Price.ToString("0.00").Replace(",", ".")"
+                placeholder="0.00" />
+                <span asp-validation-for="Price" class="text-danger"></span>
+                <small class="text-muted">Format: 999.99 (utilisez un point décimal)</small>
+            </div>
+
+            <div class="form-group mb-3">
+                <label asp-for="ImageUrl" class="control-label">URL de l'image</label>
+                <input asp-for="ImageUrl"
+                       class="form-control"
+                       placeholder="https://exemple.com/image.jpg"
+                       id="ImageUrl"
+                       name="ImageUrl"
+                       value="@Model.ImageUrl" />
+                <span asp-validation-for="ImageUrl" class="text-danger"></span>
+                <small class="text-muted">Laissez vide si pas d'image</small>
+            </div>
+
+            <div class="form-group mb-3">
+                <button type="submit" class="btn btn-primary" id="submitBtn">Enregistrer</button>
+                <a asp-action="Index" class="btn btn-secondary">Retour à la liste</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- SCRIPT DE DÉBUGAGE AMÉLIORÉ -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('=== PAGE CHARGÉE - DÉBUGAGE ===');
+
+        var form = document.getElementById('productForm');
+        if (!form) {
+            console.error('Formulaire non trouvé!');
+            return;
+        }
+
+        console.log('=== INFORMATIONS DU FORMULAIRE ===');
+        console.log('ID:', form.id);
+        console.log('Méthode:', form.method);
+        console.log('Action:', form.action);
+
+        // Afficher TOUS les champs
+        console.log('\n=== TOUS LES CHAMPS ===');
+        var allInputs = form.querySelectorAll('input, select, textarea');
+        console.log('Nombre total de champs:', allInputs.length);
+
+        allInputs.forEach(function(input, index) {
+            console.log(`[${index + 1}] ${input.tagName} "${input.name}" (${input.type}):`, {
+                id: input.id,
+                value: '"' + input.value + '"',
+                selected: input.selected,
+                options: input.tagName === 'SELECT' ? input.options.length : 'N/A'
+            });
+        });
+
+        // Analyser spécifiquement le menu déroulant
+        var categorySelect = document.getElementById('CategoryId');
+        if (categorySelect) {
+            console.log('\n=== ANALYSE DU MENU DÉROULANT CategoryId ===');
+            console.log('Valeur actuelle:', '"' + categorySelect.value + '"');
+            console.log('Index sélectionné:', categorySelect.selectedIndex);
+            console.log('Nombre d\'options:', categorySelect.options.length);
+
+            console.log('Liste complète des options:');
+            for (var i = 0; i < categorySelect.options.length; i++) {
+                var option = categorySelect.options[i];
+                console.log(`  [${i}] "${option.text}" = "${option.value}" ${option.selected ? '✓ SÉLECTIONNÉ' : ''}`);
+            }
+        }
+
+        // Gestion de la soumission
+        form.addEventListener('submit', function(e) {
+            console.log('\n=== FORMULAIRE SOUMIS ===');
+
+            // 1. Vérifier chaque champ
+            console.log('=== VALEURS AVANT SOUMISSION ===');
+
+            // CategoryId - Vérification approfondie
+            if (categorySelect) {
+                console.log('CategoryId:');
+                console.log('  - Valeur du select:', '"' + categorySelect.value + '"');
+                console.log('  - Option sélectionnée visuellement:',
+                    categorySelect.options[categorySelect.selectedIndex].text,
+                    '=',
+                    '"' + categorySelect.options[categorySelect.selectedIndex].value + '"');
+
+                // Si vide, essayez de corriger
+                if (categorySelect.value === '' && categorySelect.selectedIndex > 0) {
+                    var actualValue = categorySelect.options[categorySelect.selectedIndex].value;
+                    console.log('  ⚠️ ATTENTION: Valeur vide mais option sélectionnée!');
+                    console.log('  → Forcer la valeur à:', '"' + actualValue + '"');
+                    categorySelect.value = actualValue;
+                }
+            }
+
+            // Price - Vérification
+            var priceInput = document.getElementById('Price');
+            if (priceInput) {
+                console.log('\nPrice:');
+                console.log('  - Valeur brute:', '"' + priceInput.value + '"');
+                console.log('  - Type:', priceInput.type);
+
+                // Convertir la virgule en point si nécessaire
+                var priceValue = priceInput.value;
+                if (priceValue.includes(',')) {
+                    priceValue = priceValue.replace(',', '.');
+                    console.log('  → Conversion virgule -> point:', '"' + priceValue + '"');
+                    priceInput.value = priceValue;
+                }
+            }
+
+            // 2. Afficher toutes les données FormData
+            console.log('\n=== DONNÉES FORMData ===');
+            var formData = new FormData(form);
+            var dataSent = {};
+            for (var pair of formData.entries()) {
+                console.log(pair[0] + ': "' + pair[1] + '"');
+                dataSent[pair[0]] = pair[1];
+            }
+
+            // 3. Vérifier ce qui sera envoyé
+            console.log('\n=== RÉSUMÉ DES DONNÉES À ENVOYER ===');
+            console.log('Name:', '"' + dataSent.Name + '"');
+            console.log('CategoryId:', '"' + dataSent.CategoryId + '"',
+                dataSent.CategoryId === '' ? '⚠️ VIDE!' : '✓ OK');
+            console.log('Price:', '"' + dataSent.Price + '"');
+            console.log('Description:', '"' + dataSent.Description + '"');
+            console.log('ImageUrl:', '"' + dataSent.ImageUrl + '"');
+
+            // 4. Vérification finale
+            if (dataSent.CategoryId === '') {
+                console.log('\n❌ ERREUR: CategoryId est vide!');
+                console.log('Le formulaire ne sera PAS soumis.');
+                console.log('Vérifiez le menu déroulant dans le HTML.');
+                e.preventDefault();
+                return;
+            }
+
+            if (!dataSent.Price || isNaN(parseFloat(dataSent.Price))) {
+                console.log('\n❌ ERREUR: Prix invalide!');
+                console.log('Le formulaire ne sera PAS soumis.');
+                e.preventDefault();
+                return;
+            }
+
+            console.log('\n✅ Toutes les vérifications passées. Soumission en cours...');
+
+            // Si tout est OK, autoriser la soumission
+            // e.preventDefault(); // COMMENTEZ CETTE LIGNE POUR LA SOUMISSION RÉELLE
+        });
+
+        // Log en temps réel pour le débogage
+        var inputs = form.querySelectorAll('input, select, textarea');
+        inputs.forEach(function(input) {
+            input.addEventListener('change', function() {
+                console.log('Changement:', input.name, '=', '"' + input.value + '"');
+            });
+        });
+
+        // Bouton de test amélioré
+        var testBtn = document.createElement('button');
+        testBtn.type = 'button';
+        testBtn.className = 'btn btn-warning mt-2';
+        testBtn.textContent = 'TEST: Remplir avec données de test';
+        testBtn.onclick = function() {
+            document.getElementById('Name').value = 'iPhone 15 Pro Max';
+            document.getElementById('CategoryId').value = '3';
+            document.getElementById('Price').value = '1299.99';
+            document.getElementById('Description').value = 'Smartphone Apple haut de gamme';
+            document.getElementById('ImageUrl').value = 'https://example.com/iphone.jpg';
+
+            console.log('\n=== DONNÉES DE TEST REMPLIES ===');
+            console.log('CategoryId forcé à: "3"');
+            console.log('Price forcé à: "1299.99"');
+        };
+
+        var buttonContainer = document.createElement('div');
+        buttonContainer.className = 'mt-3';
+        buttonContainer.appendChild(testBtn);
+        form.querySelector('.form-group:last-child').appendChild(buttonContainer);
+    });
+</script>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
